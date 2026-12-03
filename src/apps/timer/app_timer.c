@@ -1,4 +1,5 @@
 #include "app_timer.h"
+#include "timer_state.h"
 #include "../../core/application_manager/application_manager.h"
 #include "../../ui/assets/include_theme.h"
 #include "../../ui/status_bar/status_bar.h"
@@ -8,13 +9,6 @@
 #include <stdio.h>
 
 extern const lv_img_dsc_t timer_icon;
-
-enum TimerState {
-    TIMER_STATE_IDLE, // no time set, no timer running
-    TIMER_STATE_SETTED, // time set, but timer not running
-    TIMER_STATE_RUNNING, // timer running
-    TIMER_STATE_PAUSED // time set, timer paused
-};
 
 #define TIMER_UPDATE_PERIOD_MS 100
 #define TIMER_HOURS_DIGITS 2
@@ -122,8 +116,8 @@ static void timer_reset_clicked(lv_event_t *event)
         timer_elapsed_ms = timer_setted_ms;
         timer_started_at = lv_tick_get();
     } else if (timer_state == TIMER_STATE_PAUSED) {
-        timer_setted_ms = 0;
-        timer_elapsed_ms = 0;
+        timer_reset_paused(&timer_state, &timer_elapsed_ms, &timer_setted_ms);
+        if (timer_control_label != NULL) lv_label_set_text(timer_control_label, "Start");
     }
     timer_update_display();
 }

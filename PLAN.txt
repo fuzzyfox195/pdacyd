@@ -1,0 +1,35 @@
+Must fix
+
+1. Wi-Fi cannot recover from a boot-time outage (network_service.cpp:258)
+   - What this is: The network service tries each saved Wi-Fi profile, then marks the service exhausted.
+   - Problem: After that, poll() ignores the exhausted state. If the router is unavailable during startup and comes back later, Wi-Fi and time sync stay down until reboot.
+   - Fix: Retry the profile list periodically after exhaustion.
+   - If we skip it: A brief outage at boot can disable network services for the whole session.
+2. Offline startup overwrites a valid cached clock (time_service.cpp:372)
+   - What this is: The time service restores its last synced time from the SD card.
+   - Problem: Once Wi-Fi attempts finish without a connection, this branch sets the clock to January 1, 2024, even when the restored cache was valid.
+   - Fix: Use the fixed fallback only when no valid cached time exists.
+   - If we skip it: The clock and calendar show the wrong date after an offline boot.
+3. “Lock screen” can fail when Wi-Fi has no profiles (power_manager.cpp:17, network_service.cpp:234)
+   - What this is: The Lock screen option enables Wi-Fi modem power saving before locking.
+   - Problem: With the default empty Wi-Fi profile list, the network service returns before initializing Wi-Fi. esp_wifi_set_ps() then fails because the driver is not initialized, so the lock action fails. ESP-IDF Wi-Fi API
+   - Fix: Let screen locking work without Wi-Fi, or initialize the driver before changing its power mode.
+   - If we skip it: A fresh setup with no saved network cannot use this Lock screen option.
+
+Should fix
+
+4. Reset while paused leaves the timer in the paused state (app_timer.c:124)
+   - What this is: Reset clears the paused timer’s remaining and set duration.
+   - Problem: It does not set the state to idle or change “Continue” to “Start,” so the display shows zero while the controls still say the timer is paused.
+   - Fix: Set the state to idle and update the label in the paused reset branch; add a focused state test.
+   - If we skip it: Reset appears incomplete until the user presses Continue.
+
+Nice to have
+
+5. Unused config API is declared but has no implementation (config_manager.h:7, system_config.h:29)
+   - What this is: The config headers declare a manager and defaults, while the three matching .cpp files are empty and there are no callers.
+   - Problem: Any future caller will fail to link, and the unused declarations imply working persistence that is not present.
+   - Fix: Remove the 62 lines of unused declarations until config persistence is implemented.
+   - If we skip it: There is no current runtime impact, but the API can mislead future changes.
+
+Verdict: Fix Wi-Fi recovery and offline clock handling first; they affect services users depend on

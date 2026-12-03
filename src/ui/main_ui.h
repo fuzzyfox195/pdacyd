@@ -9,6 +9,7 @@ extern "C" {
 
 extern lv_obj_t * ui_lock_screen;
 extern lv_obj_t * ui_start_screen;
+extern lv_obj_t * ui_initializing_screen;
 
 void ui_init(void);
 

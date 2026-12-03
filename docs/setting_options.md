@@ -34,7 +34,7 @@ Nếu chưa có `/data/i2c.json` hoặc không đọc được file, các địa
 
 ## Sleep mode
 
-Mục này mở panel Sleep Options dùng chung với nút Sleep vật lý. Panel có Modem sleep, Light sleep, Deep sleep và Cancel. Chi tiết nút cứng và nguồn wake nằm trong [physical_buttons_sleep.md](physical_buttons_sleep.md).
+Mục này mở panel Sleep and Power off dùng chung với nút Sleep vật lý. Panel có Lock screen, Sleep và Power off. Chi tiết nút cứng và nguồn wake nằm trong [physical_buttons_sleep.md](physical_buttons_sleep.md).
 
 ## Button Debug
 

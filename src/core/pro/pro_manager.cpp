@@ -22,9 +22,17 @@ static void pro_task(void *) {
     state.wifi_signal_level = 0;
     state.battery_percent = 0;
     PDACYD::pro_log_info("PRO", "task started core=%d", PRO_CORE);
-    time_service.begin();
-    PDACYD::NetworkService::begin();
-    PDACYD::BatteryService::begin();
+    state.time_service_ready = time_service.begin();
+    if (!state.time_service_ready) {
+        PDACYD::pro_log_error("PRO", "time service initialization failed");
+    }
+    const bool network_service_ready = PDACYD::NetworkService::begin();
+    if (!network_service_ready) {
+        PDACYD::pro_log_error("PRO", "network service initialization failed");
+    }
+    state.battery_service_ready = PDACYD::BatteryService::begin();
+    state.pro_services_started = true;
+    state.network = PDACYD::NetworkService::getState();
     system_snapshot_write(&state);
     SystemEvent started{SystemEventType::PRO_STARTED, 0, millis()};
     system_publish_event(&started);
@@ -62,6 +70,7 @@ static void pro_task(void *) {
         state.wifi_signal_level = PDACYD::NetworkService::signalLevel();
         state.uptime_ms = now_ms;
         state.time_synced = clock.synchronized;
+        state.time_sync_failed = time_service.hasSyncFailed();
         state.unix_time = static_cast<int64_t>(clock.unix_time);
         state.time_year = clock.year;
         state.time_month = clock.month;

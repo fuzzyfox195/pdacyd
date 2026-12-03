@@ -340,6 +340,10 @@ bool TimeService::isSynchronized() const {
     return synchronized;
 }
 
+bool TimeService::hasSyncFailed() const {
+    return api_sync_failed;
+}
+
 bool TimeService::requestSync() {
     sync_requested = true;
     return true;
@@ -365,7 +369,7 @@ void TimeService::poll(uint32_t now_ms, bool network_connected,
         fallback_clock = false;
     } else {
         previous_network_connected = false;
-        if (initial_scan_complete && !fallback_clock) setFallbackClock();
+        if (initial_scan_complete && !fallback_clock && !clock_valid) setFallbackClock();
     }
 
     const bool retry_due = !last_sync_attempt_ms ||

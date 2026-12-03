@@ -15,6 +15,7 @@ constexpr size_t MAX_PROFILES = 8;
 constexpr size_t SSID_CAPACITY = 33;
 constexpr size_t PASSWORD_CAPACITY = 65;
 constexpr uint32_t RSSI_POLL_INTERVAL_MS = 10000;
+constexpr uint32_t PROFILE_RETRY_INTERVAL_MS = 30000;
 
 struct WifiProfile {
     char ssid[SSID_CAPACITY];
@@ -32,6 +33,7 @@ uint8_t retries_per_profile = 2;
 uint32_t connect_timeout_ms = 10000;
 uint32_t attempt_started_ms;
 uint32_t last_rssi_sample_ms;
+uint32_t exhausted_at_ms;
 State state = State::IDLE;
 bool initial_scan_complete;
 bool has_connected_once;
@@ -187,6 +189,7 @@ void startAttempt(uint32_t now_ms) {
 void exhaustProfiles() {
     WiFi.disconnect(false, false);
     state = State::EXHAUSTED;
+    exhausted_at_ms = millis();
     initial_scan_complete = true;
     signal_level = 0;
     pro_log_error("NETWORK", "all %u configured Wi-Fi profile(s) failed",
@@ -242,6 +245,16 @@ bool begin() {
 }
 
 void poll(uint32_t now_ms) {
+    if (state == State::EXHAUSTED) {
+        if (profile_count > 0 &&
+            static_cast<uint32_t>(now_ms - exhausted_at_ms) >= PROFILE_RETRY_INTERVAL_MS) {
+            active_profile = 0;
+            attempts_started = 0;
+            startAttempt(now_ms);
+        }
+        return;
+    }
+
     if (state == State::CONNECTED) {
         if (WiFi.status() == WL_CONNECTED) {
             updateSignalLevel(now_ms);

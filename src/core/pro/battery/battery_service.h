@@ -5,7 +5,7 @@
 namespace PDACYD {
 namespace BatteryService {
 
-void begin();
+bool begin();
 uint8_t readPercent();
 
 } // namespace BatteryService

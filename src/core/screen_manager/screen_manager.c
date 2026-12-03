@@ -1,5 +1,6 @@
 #include "screen_manager.h"
 #include "../../ui/main_ui.h"
+#include "../../ui/screens/initializing/initializing_screen.h"
 #include "../../ui/screens/lock_screen/lock_screen.h"
 
 static lv_obj_t *modal_return_screen;
@@ -18,6 +19,14 @@ void screen_manager_show(lv_obj_t *screen)
 void screen_manager_show_home(void)
 {
     screen_manager_show(ui_start_screen);
+}
+
+void screen_manager_show_initializing(void)
+{
+    lock_resume_screen = NULL;
+    lock_resume_pending = false;
+    lock_active = false;
+    screen_manager_show(ui_initializing_screen);
 }
 
 void screen_manager_show_boot_lock(void)

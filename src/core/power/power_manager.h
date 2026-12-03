@@ -14,6 +14,7 @@ typedef enum {
 } power_sleep_mode_t;
 
 bool power_manager_request_sleep(power_sleep_mode_t mode);
+bool power_manager_resume_from_lock(void);
 void power_manager_request_deep_sleep(void);
 
 #ifdef __cplusplus

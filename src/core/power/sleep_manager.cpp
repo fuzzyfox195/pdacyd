@@ -6,7 +6,6 @@
 
 #include <Arduino.h>
 #include <driver/gpio.h>
-#include <driver/rtc_io.h>
 #include <esp_err.h>
 #include <esp_sleep.h>
 
@@ -22,6 +21,21 @@ bool prepareSleepButtonWake(void)
     if (result != ESP_OK) {
         Serial.printf("[POWER] GPIO light-sleep wake setup failed: %s\n",
                       esp_err_to_name(result));
+        return false;
+    }
+    return true;
+}
+
+bool waitForSleepButtonRelease(const char *mode_name)
+{
+    const uint32_t release_wait_started = millis();
+    while (digitalRead(SLEEP_BUTTON_GPIO) == LOW &&
+           static_cast<uint32_t>(millis() - release_wait_started) < SLEEP_RELEASE_TIMEOUT_MS) {
+        delay(10);
+    }
+    if (digitalRead(SLEEP_BUTTON_GPIO) == LOW) {
+        Serial.printf("[POWER] Sleep button stayed held; %s cancelled to prevent wake loop\n",
+                      mode_name);
         return false;
     }
     return true;
@@ -44,6 +58,8 @@ extern "C" bool sleep_manager_woke_from_sleep_button(void)
 
 extern "C" bool sleep_manager_enter_light_sleep(void)
 {
+    pinMode(SLEEP_BUTTON_GPIO, INPUT_PULLUP);
+    if (!waitForSleepButtonRelease("Light sleep")) return false;
     if (!prepareSleepButtonWake()) return false;
     display_manager_sleep();
     delay(20);
@@ -59,35 +75,8 @@ extern "C" bool sleep_manager_enter_light_sleep(void)
 
 extern "C" bool sleep_manager_enter_deep_sleep(void)
 {
-    pinMode(SLEEP_BUTTON_GPIO, INPUT_PULLUP);
-    const uint32_t release_wait_started = millis();
-    while (digitalRead(SLEEP_BUTTON_GPIO) == LOW &&
-           static_cast<uint32_t>(millis() - release_wait_started) < SLEEP_RELEASE_TIMEOUT_MS) {
-        delay(10);
-    }
-    if (digitalRead(SLEEP_BUTTON_GPIO) == LOW) {
-        Serial.println("[POWER] Sleep button stayed held; Deep sleep cancelled to prevent wake loop");
-        return false;
-    }
-    esp_err_t result = rtc_gpio_init(static_cast<gpio_num_t>(SLEEP_BUTTON_GPIO));
-    if (result == ESP_OK) {
-        result = rtc_gpio_set_direction(static_cast<gpio_num_t>(SLEEP_BUTTON_GPIO),
-                                        RTC_GPIO_MODE_INPUT_ONLY);
-    }
-    if (result == ESP_OK) {
-        result = rtc_gpio_pullup_en(static_cast<gpio_num_t>(SLEEP_BUTTON_GPIO));
-    }
-    if (result == ESP_OK) {
-        result = esp_sleep_enable_ext1_wakeup(1ULL << SLEEP_BUTTON_GPIO,
-                                              ESP_EXT1_WAKEUP_ANY_LOW);
-    }
-    if (result != ESP_OK) {
-        Serial.printf("[POWER] deep sleep wake setup failed: %s\n",
-                      esp_err_to_name(result));
-        return false;
-    }
-
     display_manager_sleep();
+    Serial.println("[POWER] deep sleep entered; press Reset to restart");
     Serial.flush();
     esp_deep_sleep_start();
     return true;

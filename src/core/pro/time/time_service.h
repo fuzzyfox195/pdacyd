@@ -12,6 +12,8 @@ public:
 
     bool isSynchronized() const;
 
+    bool hasSyncFailed() const;
+
     bool requestSync();
 
     // Called by the PRO task at a low rate; all service methods belong to that task.

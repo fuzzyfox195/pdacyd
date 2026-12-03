@@ -1,5 +1,6 @@
 #include "battery_service.h"
 
+#include "../pro_logger.h"
 #include <Arduino.h>
 #include <esp32-hal-adc.h>
 
@@ -44,10 +45,18 @@ uint8_t voltage_to_percent(uint16_t battery_mv)
 
 } // namespace
 
-void begin()
+bool begin()
 {
     analogReadResolution(12);
     analogSetPinAttenuation(BATTERY_ADC_PIN, ADC_11db);
+    if (analogReadMilliVolts(BATTERY_ADC_PIN) == 0) {
+        pro_log_error("BATTERY", "ADC pin %u returned no voltage",
+                      static_cast<unsigned>(BATTERY_ADC_PIN));
+        return false;
+    }
+    pro_log_info("BATTERY", "battery ADC initialized on GPIO%u",
+                 static_cast<unsigned>(BATTERY_ADC_PIN));
+    return true;
 }
 
 uint8_t readPercent()

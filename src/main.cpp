@@ -4,6 +4,7 @@
 #include <LGFX_config.hpp>
 #include <lcd_pins.h>
 #include "ui/main_ui.h"
+#include "ui/screens/initializing/initializing_screen.h"
 #include "ui/status_bar/status_bar.h"
 #include "core/system/system_init.h"
 #include "core/input/button_service.h"
@@ -126,6 +127,7 @@ void setup() {
     // PRO background services are pinned to Core 0; Arduino loop/UI remains on Core 1.
     if (!system_init()) {
         Serial.println("[SYS] Failed to start dual-core framework");
+        ui_initializing_screen_fail("System startup failed. Checking I2C...");
     }
     button_service_init();
 }

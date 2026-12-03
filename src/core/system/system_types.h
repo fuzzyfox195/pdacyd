@@ -28,6 +28,10 @@ struct SystemCommand {
 struct SystemSnapshot {
     NetworkState network;
     uint32_t uptime_ms;
+    bool pro_services_started;
+    bool time_service_ready;
+    bool battery_service_ready;
+    bool time_sync_failed;
     bool time_synced;
     int64_t unix_time;
     uint16_t time_year;
